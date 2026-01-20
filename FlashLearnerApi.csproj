@@ -21,6 +21,9 @@
     <Folder Include="Features\Flashcards\" />
     <Folder Include="Models\" />
     <Folder Include="Data\" />
+    <Folder Include="Services\" />
+    <Folder Include="Common\" />
+    <Folder Include="uploads\" />
   </ItemGroup>
 
 </Project>
