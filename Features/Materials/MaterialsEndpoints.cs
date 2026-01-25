@@ -1,31 +1,47 @@
 ﻿using System;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 
-namespace FlashLearnerApi.Features.Materials;
-
-public static class MaterialsEndpoints
+namespace FlashLearnerApi.Features.Materials
 {
-    public static void MapMaterials(this IEndpointRouteBuilder routes)
+    public static class MaterialsEndpoints
     {
-        var group = routes.MapGroup("/materials").WithTags("Materials");
+        public static void MapMaterials(this IEndpointRouteBuilder routes)
+        {
+            var group = routes.MapGroup("/materials").WithTags("Materials");
 
-        group.MapPost("/", CreateMaterial);
-        group.MapGet("/{materialId:int}", GetMaterialById);
-        // ...
+            group.MapGet("/", GetMaterialsEndpoint.HandleGetAll)
+                 .WithName("GetMaterials");
+
+            group.MapGet("/{id:int}", GetMaterialsEndpoint.HandleGetById)
+                 .WithName("GetMaterialById");
+
+            group.MapPost("/", UploadMaterialEndpoint.HandleUpload)
+                 .Accepts<IFormFile>("multipart/form-data")
+                 .WithName("UploadMaterial");
+
+            group.MapDelete("/{id:int}", DeleteMaterial)
+                 .WithName("DeleteMaterial");
+        }
+
+        private static async Task<IResult> DeleteMaterial(int id, IMaterialStore store)
+        {
+            var removed = await store.DeleteAsync(id);
+            return removed ? Results.NoContent() : Results.NotFound();
+        }
     }
 
-    private static async Task<IResult> CreateMaterial(HttpContext ctx, AppDbContext db)
-    {
-        // логика
-        return Results.Ok();
-    }
+    // Domain / DTOs and store registration types
+    public record MaterialDto(int Id, string Title, string Content, string? FileName, DateTime CreatedAt);
 
-    private static async Task<IResult> GetMaterialById(int materialId, AppDbContext db)
-    {
-        // логика
-        return Results.Ok();
-    }
-}
+    internal record Material(int Id, string Title, string Content, string? FileName, DateTime CreatedAt);
 
-internal class AppDbContext
-{
+    public interface IMaterialStore
+    {
+        Task<IEnumerable<MaterialDto>> GetAllAsync();
+        Task<MaterialDto?> GetByIdAsync(int id);
+        Task<MaterialDto> AddAsync(string title, string content, string? fileName);
+        Task<bool> DeleteAsync(int id);
+    }
 }
